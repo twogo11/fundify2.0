@@ -3,18 +3,12 @@
 import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { SignedIn, SignedOut, RedirectToSignIn, useUser } from "@clerk/nextjs";
-import { ArrowLeft, Heart, CreditCard, Lock } from "lucide-react";
+import { ArrowLeft, Heart, CreditCard, Lock, ShieldCheck, Zap } from "lucide-react";
 import { toast } from "sonner";
 
-const PRESET_AMOUNTS = [50, 100, 200, 300, 500, 1000];
+// Монгол төгрөгт тохирсон хандивын дүнгүүд
+const PRESET_AMOUNTS = [5000, 10000, 20000, 50000, 100000, 200000];
 
 export default function DonatePage() {
   const { user } = useUser();
@@ -25,7 +19,7 @@ export default function DonatePage() {
   const [fundraiser, setFundraiser] = useState<any>(null);
   const [selectedAmount, setSelectedAmount] = useState<number | null>(null);
   const [customAmount, setCustomAmount] = useState<string>("");
-  const [tipPercentage, setTipPercentage] = useState<number>(0);
+  const [tipPercentage, setTipPercentage] = useState<number>(10);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState("");
 
@@ -41,7 +35,7 @@ export default function DonatePage() {
         setFundraiser(data.fundraiser);
       }
     } catch (error) {
-      console.error("Error fetching fundraiser:", error);
+      console.error("Алдаа гарлаа:", error);
     }
   };
 
@@ -73,7 +67,7 @@ export default function DonatePage() {
   const handleDonate = async () => {
     const donationAmount = getDonationAmount();
     if (donationAmount <= 0) {
-      setError("Please enter a valid donation amount");
+      setError("Хандивын дүнгээ зөв оруулна уу");
       return;
     }
 
@@ -83,9 +77,7 @@ export default function DonatePage() {
     try {
       const response = await fetch(`/api/fundraisers/${fundraiserId}/donate`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           amount: donationAmount,
           tip: getTipAmount(),
@@ -95,19 +87,16 @@ export default function DonatePage() {
       });
 
       if (response.ok) {
-        const data = await response.json();
-        toast.success("cool message", {
-          duration: 2000,
+        toast.success("Таны хандивыг амжилттай хүлээн авлаа. Баярлалаа!", {
           position: "top-center",
         });
         router.push(`/fundraisers/${fundraiserId}`);
       } else {
         const data = await response.json();
-        setError(data.error || "Failed to process donation");
+        setError(data.error || "Гүйлгээг боловсруулахад алдаа гарлаа");
       }
     } catch (error) {
-      console.error("Error:", error);
-      setError("An error occurred while processing your donation");
+      setError("Алдаа гарлаа. Дахин оролдоно уу.");
     } finally {
       setIsProcessing(false);
     }
@@ -115,8 +104,11 @@ export default function DonatePage() {
 
   if (!fundraiser) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted flex items-center justify-center">
-        <div className="text-center">Loading...</div>
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="animate-pulse flex flex-col items-center gap-4">
+          <div className="w-12 h-12 bg-primary/20 rounded-full animate-bounce" />
+          <p className="text-muted-foreground font-medium">Түр хүлээнэ үү...</p>
+        </div>
       </div>
     );
   }
@@ -127,224 +119,202 @@ export default function DonatePage() {
         <RedirectToSignIn />
       </SignedOut>
       <SignedIn>
-        <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted">
-          {/* Decorative background elements */}
-          <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            <div className="absolute top-0 left-0 w-full h-full">
-              <div className="absolute top-20 left-10 w-72 h-72 bg-primary/5 rounded-full blur-3xl" />
-              <div className="absolute top-40 right-10 w-96 h-96 bg-primary/3 rounded-full blur-4xl" />
-              <div className="absolute bottom-20 left-1/3 w-80 h-80 bg-primary/2 rounded-full blur-3xl" />
-            </div>
-          </div>
-
-          <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/5 via-background to-background">
+          <div className="max-w-5xl mx-auto px-4 py-8 md:py-16">
+            
             <button
               onClick={() => router.back()}
-              className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 transition-colors"
+              className="group flex items-center gap-2 text-muted-foreground hover:text-foreground mb-8 transition-all"
             >
-              <ArrowLeft className="w-5 h-5" />
-              Back
+              <div className="p-2 rounded-full group-hover:bg-secondary transition-colors">
+                <ArrowLeft className="w-4 h-4" />
+              </div>
+              <span className="text-sm font-medium">Буцах</span>
             </button>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              {/* Left Panel - Donation Form */}
-              <div className="bg-card/80 backdrop-blur-sm rounded-2xl shadow-xl border border-border/50 p-8">
-                <div className="space-y-6">
-                  <div>
-                    <h2 className="text-2xl font-bold text-foreground mb-2">
-                      Make a Donation
-                    </h2>
-                    <p className="text-muted-foreground">
-                      Your support makes a difference
-                    </p>
-                  </div>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+              
+              {/* Зүүн тал - Хандивын маягт */}
+              <div className="lg:col-span-7 space-y-6">
+                <div className="bg-card border border-border/40 shadow-2xl shadow-primary/5 rounded-3xl p-6 md:p-10">
+                  <header className="mb-8">
+                    <h2 className="text-3xl font-bold tracking-tight mb-2">Хандив өгөх</h2>
+                    <p className="text-muted-foreground">Таны дэмжлэг зорилгод хүрэхэд тусална.</p>
+                  </header>
 
-                  {/* Preset Amounts */}
-                  <div>
-                    <label className="block text-sm font-medium text-foreground mb-3">
-                      Select Amount
-                    </label>
-                    <div className="grid grid-cols-3 gap-3">
-                      {PRESET_AMOUNTS.map((amount) => (
-                        <button
-                          key={amount}
-                          type="button"
-                          onClick={() => handlePresetClick(amount)}
-                          className={`p-3 rounded-lg border-2 font-semibold transition-all duration-200 ${
-                            selectedAmount === amount
-                              ? "border-primary bg-primary/10 text-primary"
-                              : "border-border hover:border-primary/50 hover:bg-primary/5"
-                          }`}
-                        >
-                          ${amount}
-                        </button>
-                      ))}
+                  <div className="space-y-8">
+                    {/* Хандивын дүн сонгох */}
+                    <div>
+                      <label className="text-sm font-semibold mb-3 block">Дүн сонгох</label>
+                      <div className="grid grid-cols-3 gap-3">
+                        {PRESET_AMOUNTS.map((amount) => (
+                          <button
+                            key={amount}
+                            onClick={() => handlePresetClick(amount)}
+                            className={`py-4 px-2 rounded-2xl border-2 font-bold transition-all duration-200 ${
+                              selectedAmount === amount
+                                ? "border-primary bg-primary/5 text-primary scale-[1.02] shadow-md"
+                                : "border-muted bg-transparent hover:border-primary/40 hover:bg-muted/50"
+                            }`}
+                          >
+                            {amount.toLocaleString()}₮
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
 
-                  {/* Custom Amount */}
-                  <div>
-                    <label className="block text-sm font-medium text-foreground mb-2">
-                      Or Enter Custom Amount
-                    </label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">
-                        $
-                      </span>
+                    {/* Дурын дүн */}
+                    <div>
+                      <label className="text-sm font-semibold mb-3 block">Өөр дүн оруулах</label>
+                      <div className="relative group">
+                        <div className="absolute inset-y-0 right-4 flex items-center pointer-events-none">
+                          <span className="text-xl font-bold text-muted-foreground group-focus-within:text-primary transition-colors">₮</span>
+                        </div>
+                        <input
+                          type="number"
+                          value={customAmount}
+                          onChange={(e) => handleCustomAmountChange(e.target.value)}
+                          placeholder="0.00"
+                          className="w-full pl-4 pr-10 py-5 bg-secondary/30 border-2 border-transparent focus:border-primary/20 focus:bg-background rounded-2xl outline-none text-2xl font-bold transition-all text-left"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Platform Tip Section */}
+                    <div className="p-5 bg-secondary/20 rounded-2xl border border-border/50">
+                      <div className="flex justify-between items-center mb-4">
+                        <div className="flex items-center gap-2">
+                          <Zap className="w-4 h-4 text-amber-500 fill-amber-500" />
+                          <span className="text-sm font-semibold">Платформд нэмэлт дэмжлэг өгөх</span>
+                        </div>
+                        <span className="text-sm font-bold px-2 py-1 bg-background rounded-lg border">{tipPercentage}%</span>
+                      </div>
                       <input
-                        type="number"
-                        value={customAmount}
-                        onChange={(e) =>
-                          handleCustomAmountChange(e.target.value)
-                        }
-                        placeholder="0.00"
-                        step="0.01"
-                        min="0.01"
-                        className="w-full pl-8 pr-4 py-3 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-lg font-semibold"
+                        type="range"
+                        min="0"
+                        max="30"
+                        value={tipPercentage}
+                        onChange={(e) => setTipPercentage(parseInt(e.target.value))}
+                        className="w-full h-1.5 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
                       />
+                      <p className="text-[11px] text-muted-foreground mt-3 leading-relaxed">
+                        Bayn Tugo нь энэхүү аяныг үнэ төлбөргүй явуулахад тусалдаг. Таны шимтгэл биднийг аюулгүй, нээлттэй байхад туслах юм.
+                      </p>
                     </div>
-                  </div>
 
-                  {/* Tip Slider */}
-                  <div className="space-y-4">
-                    <div className="flex justify-between items-center">
-                      <label className="text-sm font-medium text-foreground">
-                        Add a tip for Bayn Tugo
-                      </label>
-                      <span className="text-sm font-bold text-primary">
-                        {tipPercentage}%
-                      </span>
+                    {/* Summary */}
+                    <div className="space-y-3 pt-4">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Таны хандив</span>
+                        <span className="font-medium">{getDonationAmount().toLocaleString()}₮</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Платформын шимтгэл</span>
+                        <span className="font-medium">{getTipAmount().toLocaleString()}₮</span>
+                      </div>
+                      <div className="pt-3 border-t-2 border-dashed border-border flex justify-between items-end">
+                        <span className="font-bold text-lg">Нийт дүн</span>
+                        <span className="text-3xl font-black text-primary">{getTotalAmount().toLocaleString()}₮</span>
+                      </div>
                     </div>
-                    <input
-                      type="range"
-                      min="0"
-                      max="30"
-                      value={tipPercentage}
-                      onChange={(e) =>
-                        setTipPercentage(parseInt(e.target.value))
-                      }
-                      className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
-                    />
-                    <div className="flex justify-between text-xs text-muted-foreground">
-                      <span>0%</span>
-                      <span>15%</span>
-                      <span>30%</span>
-                    </div>
-                  </div>
 
-                  {/* Summary */}
-                  <div className="bg-muted/50 rounded-lg p-4 space-y-3">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">
-                        Donation Amount
-                      </span>
-                      <span className="font-semibold">
-                        ${getDonationAmount().toFixed(2)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">
-                        Tip ({tipPercentage}%)
-                      </span>
-                      <span className="font-semibold">
-                        ${getTipAmount().toFixed(2)}
-                      </span>
-                    </div>
-                    <div className="border-t border-border pt-3">
-                      <div className="flex justify-between">
-                        <span className="font-bold text-foreground">Total</span>
-                        <span className="font-bold text-xl text-primary">
-                          ${getTotalAmount().toFixed(2)}
+                    {error && (
+                      <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-xl text-sm text-destructive flex items-center gap-2">
+                        {error}
+                      </div>
+                    )}
+
+                    <Button
+                      onClick={handleDonate}
+                      disabled={isProcessing || getDonationAmount() <= 0}
+                      className="w-full h-16 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-extrabold text-xl shadow-xl shadow-primary/20 transition-all active:scale-[0.98]"
+                    >
+                      {isProcessing ? (
+                        "Уншиж байна..."
+                      ) : (
+                        <span className="flex items-center gap-2">
+                          <Heart className="w-5 h-5 fill-current" />
+                          Хандив өгөх
                         </span>
+                      )}
+                    </Button>
+
+                    {/* Security badges */}
+                    <div className="flex flex-wrap justify-center gap-6 pt-2">
+                      <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                        <Lock className="w-3.5 h-3.5" />
+                        Аюулгүй SSL
+                      </div>
+                      <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        Хамгаалагдсан гүйлгээ
+                      </div>
+                      <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                        <CreditCard className="w-3.5 h-3.5" />
+                        PCI стандартын дагуу
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Баруун тал - Мэдээлэл */}
+              <div className="lg:col-span-5 lg:sticky lg:top-8 space-y-6">
+                <div className="bg-card border border-border/40 rounded-3xl overflow-hidden shadow-xl">
+                  <div className="p-8 bg-secondary/10">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold mb-4 uppercase tracking-tighter">
+                      <div className="w-1.5 h-1.5 rounded-full bg-primary animate-ping" />
+                      Идэвхтэй аян
+                    </div>
+                    <h1 className="text-2xl font-bold mb-6 leading-tight">
+                      {fundraiser.title}
+                    </h1>
+                    
+                    <div className="space-y-4">
+                      <div className="flex justify-between items-end">
+                        <div className="space-y-1">
+                          <p className="text-sm text-muted-foreground font-medium">Цугларсан</p>
+                          <p className="text-3xl font-black">{fundraiser.raised?.toLocaleString()}₮</p>
+                        </div>
+                        <p className="text-sm font-bold text-muted-foreground mb-1">
+                          Зорилго: {fundraiser.goal.toLocaleString()}₮
+                        </p>
+                      </div>
+
+                      <div className="relative w-full h-4 bg-secondary rounded-full overflow-hidden">
+                        <div
+                          className="absolute inset-y-0 left-0 bg-gradient-to-r from-primary to-primary/80 rounded-full transition-all duration-1000 ease-out"
+                          style={{
+                            width: `${Math.min((fundraiser.raised / fundraiser.goal) * 100, 100)}%`,
+                          }}
+                        />
+                      </div>
+                      
+                      <div className="flex justify-between text-xs font-bold text-muted-foreground uppercase tracking-widest">
+                        <span>{Math.round((fundraiser.raised / fundraiser.goal) * 100)}% Биелсэн</span>
+                        <span>{fundraiser.category}</span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Payment Method */}
-                  <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                    <CreditCard className="w-5 h-5" />
-                    <span>Payment via Credit Card</span>
-                  </div>
-
-                  {/* Security Badge */}
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Lock className="w-4 h-4" />
-                    <span>Secure payment powered by Stripe</span>
-                  </div>
-
-                  {/* Error Message */}
-                  {error && (
-                    <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3 text-sm text-destructive">
-                      {error}
-                    </div>
-                  )}
-
-                  {/* Donate Button */}
-                  <Button
-                    onClick={handleDonate}
-                    disabled={isProcessing || getDonationAmount() <= 0}
-                    className="w-full bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary text-white py-4 rounded-xl font-bold text-lg shadow-lg hover:shadow-primary/20 transition-all duration-300 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
-                  >
-                    {isProcessing ? (
-                      "Processing..."
-                    ) : (
-                      <>
-                        <Heart className="w-5 h-5 mr-2" />
-                        Donate ${getTotalAmount().toFixed(2)}
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </div>
-
-              {/* Right Panel - Fundraiser Info */}
-              <div className="bg-card/50 backdrop-blur-sm rounded-2xl shadow-xl border border-border/50 p-8">
-                <div className="space-y-6">
-                  <div>
-                    <h1 className="text-3xl font-bold text-foreground mb-4">
-                      {fundraiser.title}
-                    </h1>
-                    <p className="text-muted-foreground leading-relaxed">
+                  <div className="p-8 border-t border-border/40 bg-card">
+                    <h3 className="font-bold mb-3">Аяны тухай</h3>
+                    <p className="text-muted-foreground text-sm leading-relaxed mb-6">
                       {fundraiser.description}
                     </p>
-                  </div>
-
-                  {/* Progress */}
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="font-medium">Raised</span>
-                      <span className="font-bold text-primary">
-                        ${fundraiser.raised?.toLocaleString() || 0}
-                      </span>
+                    <div className="flex items-center gap-3 p-4 rounded-2xl bg-muted/30">
+                      <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
+                        <Heart className="w-5 h-5 text-primary" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold">Баталгаажсан аян</p>
+                        <p className="text-[11px] text-muted-foreground">Bayn Tugo-оор баталгаажсан</p>
+                      </div>
                     </div>
-                    <div className="w-full bg-muted rounded-full h-3">
-                      <div
-                        className="bg-gradient-to-r from-primary to-primary/60 h-3 rounded-full transition-all duration-500"
-                        style={{
-                          width: `${Math.min((fundraiser.raised / fundraiser.goal) * 100, 100)}%`,
-                        }}
-                      />
-                    </div>
-                    <div className="flex justify-between text-sm text-muted-foreground">
-                      <span>Goal: ₮{fundraiser.goal.toLocaleString()}</span>
-                      <span>
-                        {Math.round(
-                          (fundraiser.raised / fundraiser.goal) * 100,
-                        )}
-                        %
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Category */}
-                  <div className="flex items-center gap-2">
-                    <Heart className="w-5 h-5 text-primary" />
-                    <span className="text-sm font-medium capitalize">
-                      {fundraiser.category}
-                    </span>
                   </div>
                 </div>
               </div>
+
             </div>
           </div>
         </div>

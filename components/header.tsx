@@ -14,11 +14,11 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-white/95 backdrop-blur-xl transition-all duration-300">
-      {/* Container-ийг илүү өргөн (1440px) болгож, хоёр тал руу нь татсан */}
+      
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-12">
         <div className="flex items-center justify-between h-20">
           
-          {/* Left Navigation - Текстийг илүү тод, smooth болгосон */}
+          
           <nav className="flex-1 hidden md:flex items-center gap-6">
             <Link
               href="/search"
@@ -93,7 +93,7 @@ export function Header() {
               </div>
             </div>
             <span className="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-slate-900 via-primary to-slate-900 tracking-tighter">
-              Bayn Tugo
+              Fundify
             </span>
           </Link>
 

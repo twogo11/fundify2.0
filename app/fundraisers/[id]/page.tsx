@@ -3,9 +3,9 @@
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SignedIn, SignedOut, RedirectToSignIn } from "@clerk/nextjs";
-import { ArrowLeft, Heart, Share2, Users, DollarSign, Calendar, TrendingUp, Target, CheckCircle, Clock, Leaf, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Heart, Share2, Target, CheckCircle, Leaf, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useUser } from "@clerk/nextjs";
 import { Badge } from "@/components/ui/badge";
@@ -60,6 +60,28 @@ export default function FundraiserDetailPage() {
     router.push(`/donate/${params.id}`);
   };
 
+  // Түгээх (Share) функц
+  const handleShare = async () => {
+    const shareData = {
+      title: fundraiser?.title || "Хандивын аян",
+      text: fundraiser?.description.substring(0, 100) + "...",
+      url: window.location.href,
+    };
+
+    try {
+      if (navigator.share) {
+        // Утас болон Share API дэмждэг хөтөч дээр
+        await navigator.share(shareData);
+      } else {
+        // Desktop хөтөч дээр линкийг хуулах
+        await navigator.clipboard.writeText(window.location.href);
+        alert("Холбоос амжилттай хуулагдлаа!"); 
+      }
+    } catch (error) {
+      console.error("Share error:", error);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-[#f0fdf4] flex items-center justify-center">
@@ -109,7 +131,6 @@ export default function FundraiserDetailPage() {
           </div>
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            {/* Title & Stats Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 items-start">
               
               {/* Left Side: Info & Description */}
@@ -142,7 +163,6 @@ export default function FundraiserDetailPage() {
                   </div>
                 </div>
 
-                {/* Main Image */}
                 <div className="relative rounded-[2rem] overflow-hidden shadow-2xl border-4 border-white aspect-video">
                   {fundraiser.image ? (
                     <img
@@ -158,7 +178,6 @@ export default function FundraiserDetailPage() {
                   <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
                 </div>
 
-                {/* Description Card */}
                 <Card className="border-none shadow-sm bg-white rounded-[2rem] p-4 lg:p-8">
                   <CardHeader className="px-0">
                     <CardTitle className="text-2xl font-bold text-emerald-900 flex items-center gap-2">
@@ -190,7 +209,7 @@ export default function FundraiserDetailPage() {
                     <Progress value={progressPercentage} className="h-2 bg-emerald-800" />
                     <div className="flex justify-between mt-4 text-xs font-bold uppercase tracking-widest text-emerald-300">
                       <span>{progressPercentage.toFixed(1)}% гүйцэтгэл</span>
-                      <span>Зорилго:₮{fundraiser.goal.toLocaleString()}</span>
+                      <span>Зорилго: ₮{fundraiser.goal.toLocaleString()}</span>
                     </div>
                   </div>
 
@@ -217,9 +236,11 @@ export default function FundraiserDetailPage() {
                       Хандив өгөх
                     </Button>
 
+                    {/* ТҮГЭЭХ ТОВЧЛУУР ХОЛБОГДЛОО */}
                     <Button
                       variant="outline"
-                      className="w-full h-14 border-2 border-emerald-100 text-emerald-700 hover:bg-emerald-50 rounded-2xl font-bold"
+                      onClick={handleShare}
+                      className="w-full h-14 border-2 border-emerald-100 text-emerald-700 hover:bg-emerald-50 rounded-2xl font-bold transition-all active:scale-95"
                     >
                       <Share2 className="w-5 h-5 mr-2" />
                       Түгээх
@@ -227,7 +248,6 @@ export default function FundraiserDetailPage() {
                   </CardContent>
                 </Card>
 
-                {/* Extra Stats Card */}
                 <Card className="border-emerald-100 bg-emerald-50/30 rounded-[2rem]">
                   <CardContent className="p-6 space-y-4">
                     <h4 className="font-bold text-emerald-900 mb-2">Кампанит ажлын мэдээлэл</h4>
@@ -246,7 +266,6 @@ export default function FundraiserDetailPage() {
                   </CardContent>
                 </Card>
               </div>
-
             </div>
           </div>
         </div>
