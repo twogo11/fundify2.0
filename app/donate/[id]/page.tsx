@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { SignedIn, SignedOut, RedirectToSignIn, useUser } from "@clerk/nextjs";
-import { ArrowLeft, Heart, CreditCard, Lock, ShieldCheck, Zap } from "lucide-react";
+import { ArrowLeft, Heart, CreditCard, Lock, ShieldCheck, Zap, X } from "lucide-react";
 import { toast } from "sonner";
 
 // Монгол төгрөгт тохирсон хандивын дүнгүүд
@@ -22,6 +22,9 @@ export default function DonatePage() {
   const [tipPercentage, setTipPercentage] = useState<number>(10);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState("");
+  
+  // Төлбөрийн модалын төлөв
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
 
   useEffect(() => {
     fetchFundraiser();
@@ -64,22 +67,26 @@ export default function DonatePage() {
     setCustomAmount(value);
   };
 
-  const handleDonate = async () => {
+  // 1. "Хандив өгөх" товч дээр дарахад модал нээнэ
+  const handleDonate = () => {
     const donationAmount = getDonationAmount();
     if (donationAmount <= 0) {
       setError("Хандивын дүнгээ зөв оруулна уу");
       return;
     }
-
-    setIsProcessing(true);
     setError("");
+    setShowPaymentModal(true);
+  };
 
+  // 2. "Шалгах" товч дээр дарахад гүйлгээг баталгаажуулна
+  const confirmPayment = async () => {
+    setIsProcessing(true);
     try {
       const response = await fetch(`/api/fundraisers/${fundraiserId}/donate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          amount: donationAmount,
+          amount: getDonationAmount(),
           tip: getTipAmount(),
           donorId: user?.id,
           donorEmail: user?.emailAddresses[0]?.emailAddress,
@@ -94,9 +101,11 @@ export default function DonatePage() {
       } else {
         const data = await response.json();
         setError(data.error || "Гүйлгээг боловсруулахад алдаа гарлаа");
+        setShowPaymentModal(false);
       }
     } catch (error) {
       setError("Алдаа гарлаа. Дахин оролдоно уу.");
+      setShowPaymentModal(false);
     } finally {
       setIsProcessing(false);
     }
@@ -119,7 +128,8 @@ export default function DonatePage() {
         <RedirectToSignIn />
       </SignedOut>
       <SignedIn>
-        <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/5 via-background to-background">
+        {/* Модал нээлттэй үед арын хэсгийг blur болгоно */}
+        <div className={`min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/5 via-background to-background transition-all duration-300 ${showPaymentModal ? "blur-xl scale-95 pointer-events-none" : ""}`}>
           <div className="max-w-5xl mx-auto px-4 py-8 md:py-16">
             
             <button
@@ -229,14 +239,10 @@ export default function DonatePage() {
                       disabled={isProcessing || getDonationAmount() <= 0}
                       className="w-full h-16 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-extrabold text-xl shadow-xl shadow-primary/20 transition-all active:scale-[0.98]"
                     >
-                      {isProcessing ? (
-                        "Уншиж байна..."
-                      ) : (
-                        <span className="flex items-center gap-2">
-                          <Heart className="w-5 h-5 fill-current" />
-                          Хандив өгөх
-                        </span>
-                      )}
+                      <span className="flex items-center gap-2">
+                        <Heart className="w-5 h-5 fill-current" />
+                        Хандив өгөх
+                      </span>
                     </Button>
 
                     {/* Security badges */}
@@ -318,6 +324,59 @@ export default function DonatePage() {
             </div>
           </div>
         </div>
+
+        {/* QPay Төлбөрийн Модал */}
+        {showPaymentModal && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <div 
+              className="absolute inset-0 bg-background/40 backdrop-blur-sm" 
+              onClick={() => !isProcessing && setShowPaymentModal(false)} 
+            />
+            <div className="relative bg-card border border-border shadow-2xl rounded-[2.5rem] max-w-md w-full overflow-hidden animate-in fade-in zoom-in duration-300">
+              <button 
+                onClick={() => setShowPaymentModal(false)}
+                className="absolute top-6 right-6 p-2 rounded-full bg-secondary/80 hover:bg-secondary transition-colors z-10"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              
+              <div className="p-8 flex flex-col items-center text-center">
+                <div className="mb-6">
+                  <h3 className="text-2xl font-black mb-1 text-primary">QPay-ээр төлөх</h3>
+                  <p className="text-sm text-muted-foreground font-medium">QR кодыг уншуулж гүйлгээгээ баталгаажуулна уу</p>
+                </div>
+                
+                <div className="relative w-64 h-64 bg-white p-3 rounded-3xl shadow-inner mb-8 overflow-hidden group">
+                  <img 
+                    src="https://i.pinimg.com/736x/ab/ee/f2/abeef2eeeafae5ff21c72291245c0e35.jpg" 
+                    alt="QPay QR"
+                    className="w-full h-full object-cover rounded-2xl"
+                  />
+                  <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+                </div>
+
+                <div className="w-full space-y-4">
+                  <div className="p-4 bg-secondary/40 rounded-2xl border border-border/50">
+                    <p className="text-xs text-muted-foreground uppercase font-bold tracking-widest mb-1">Төлөх дүн</p>
+                    <p className="text-3xl font-black text-primary">{getTotalAmount().toLocaleString()}₮</p>
+                  </div>
+
+                  <Button
+                    onClick={confirmPayment}
+                    disabled={isProcessing}
+                    className="w-full h-16 rounded-2xl bg-[#1d1d1f] hover:bg-black text-white font-bold text-lg transition-all shadow-lg shadow-black/10"
+                  >
+                    {isProcessing ? "Шалгаж байна..." : "Шалгах"}
+                  </Button>
+                  
+                  <p className="text-[10px] text-muted-foreground">
+                    Төлбөр төлөгдсөний дараа "Шалгах" товчийг дарна уу.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </SignedIn>
     </>
   );
